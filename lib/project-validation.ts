@@ -1,0 +1,29 @@
+import { validate, type Model, type Project } from './simulation'
+
+const object = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const text = (v: unknown) => typeof v === 'string' && v.length <= 10000
+const number = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+const distributions = new Set(['constant', 'uniform', 'normal', 'triangular', 'bernoulli', 'discrete'])
+
+function isModel(value: unknown): value is Model {
+ if (!object(value) || !text(value.name) || !number(value.trials) || !number(value.seed) || !Array.isArray(value.variables) || !Array.isArray(value.outputs) || value.variables.length > 100 || value.outputs.length > 100) return false
+ if (!value.variables.every(v => object(v) && text(v.id) && text(v.name) && text(v.description) && text(v.unit) && text(v.weights) && typeof v.round === 'boolean' && typeof v.distribution === 'string' && distributions.has(v.distribution) && number(v.a) && number(v.b) && number(v.c))) return false
+ if (!value.outputs.every(o => object(o) && text(o.id) && text(o.name) && text(o.formula) && text(o.unit))) return false
+ return validate(value as Model).length === 0
+}
+
+export function isProject(value: unknown): value is Project {
+ if (!object(value) || !isModel(value.model) || !object(value.chart) || typeof value.outputId !== 'string') return false
+ const c = value.chart
+ if (!text(c.title) || !text(c.xTitle) || !text(c.yTitle) || typeof c.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(c.color) || !Number.isInteger(c.bins) || (c.bins as number) < 5 || (c.bins as number) > 60 || !number(c.threshold) || typeof c.showThreshold !== 'boolean' || typeof c.showMedian !== 'boolean') return false
+ if (value.run === null) return true
+ const run = value.run
+ if (!object(run) || !isModel(run.model) || !text(run.engine) || typeof run.completedAt !== 'string' || !Number.isFinite(Date.parse(run.completedAt)) || !Array.isArray(run.trials) || run.trials.length !== run.model.trials) return false
+ const ids = [...run.model.variables, ...run.model.outputs].map(v => v.id)
+ return run.trials.every(row => object(row) && ids.every(id => Object.prototype.hasOwnProperty.call(row, id) && number(row[id])))
+}
+
+export function parseProjectImport(value: unknown): Project {
+ if (!object(value) || value.format !== 'trialroom-project' || value.version !== 1 || !isProject(value.project)) throw new Error('This file is not a valid Trialroom project. Your open project was not changed.')
+ return value.project
+}
