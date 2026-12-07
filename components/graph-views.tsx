@@ -1,0 +1,52 @@
+'use client'
+
+import { useMemo } from 'react'
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
+import { type ChartSettings, type Run } from '@/lib/simulation'
+import { formatNumber } from './histogram'
+import { cumulativeData } from '@/lib/graph-data'
+
+const MAX_POINTS = 2000
+
+function samplePoints<T>(points: T[], limit = MAX_POINTS): T[] {
+ if (points.length <= limit) return points
+ return Array.from({ length: limit }, (_, i) => points[Math.floor(i * (points.length - 1) / (limit - 1))])
+}
+
+export function GraphView({ run, outputId, settings }: { run: Run; outputId: string; settings: ChartSettings }) {
+ const columns = [...run.model.variables, ...run.model.outputs]
+ const output = run.model.outputs.find(column => column.id === outputId) || run.model.outputs[0]
+ const xColumn = columns.find(column => column.id === settings.xField) || columns[0]
+ const yColumn = columns.find(column => column.id === settings.yField) || output
+ const cumulative = useMemo(() => cumulativeData(run.trials.map(row => row[output.id])), [run, output.id])
+ const cdfPoints = useMemo(() => samplePoints(cumulative), [cumulative])
+ const scatterPoints = useMemo(() => samplePoints(run.trials.map((row, index) => ({ x: row[xColumn.id], y: row[yColumn.id], trial: index + 1 }))), [run, xColumn.id, yColumn.id])
+ const count = run.trials.reduce((sum, row) => sum + (row[output.id] <= settings.threshold ? 1 : 0), 0)
+ const tick = { fontSize: 10, fill: '#788196' }
+ if (settings.type === 'cumulative') return <div>
+  <div className="h-[300px] w-full sm:h-[340px]" role="img" aria-label={`Cumulative distribution for ${output.name}. The chart data table provides exact values.`}>
+   <ResponsiveContainer width="100%" height="100%"><LineChart data={cdfPoints} margin={{ top: 18, right: 20, left: 4, bottom: 32 }}>
+    <CartesianGrid vertical={false} stroke="#edf0f5"/><XAxis dataKey="value" type="number" domain={['dataMin', 'dataMax']} tickFormatter={value => formatNumber(value, output.unit)} tick={tick} tickLine={false} label={{ value: settings.xTitle, position: 'insideBottom', offset: -18, fontSize: 10, fill: '#788196' }}/><YAxis domain={[0,100]} tickFormatter={value => `${value}%`} tick={tick} tickLine={false} width={48} label={{ value: 'Trials at or below (%)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#788196' }}/><Tooltip labelFormatter={value => formatNumber(Number(value), output.unit)} formatter={value => [`${Number(value).toFixed(2)}%`, 'At or below']} contentStyle={{ fontSize: 12 }}/><Line type="stepAfter" dataKey="percent" stroke={settings.color} strokeWidth={2} dot={false} isAnimationActive={false}/>{settings.showThreshold && <ReferenceLine x={settings.threshold} stroke="#e69b57" strokeDasharray="5 4"/>}
+   </LineChart></ResponsiveContainer>
+  </div>
+  <p className="px-5 pb-3 text-xs text-muted-foreground"><strong className="text-foreground">{(count / run.trials.length * 100).toFixed(2)}%</strong> ({count.toLocaleString()} of {run.trials.length.toLocaleString()} trials) are at or below {formatNumber(settings.threshold, output.unit)}. {cumulative.length > MAX_POINTS && 'The line is sampled for display; the readout uses all trials.'}</p>
+ </div>
+ return <div>
+  <div className="h-[300px] w-full sm:h-[340px]" role="img" aria-label={`Scatter plot of ${xColumn.name} against ${yColumn.name}. The chart data table contains trial values.`}>
+   <ResponsiveContainer width="100%" height="100%"><ScatterChart margin={{ top: 18, right: 20, left: 4, bottom: 32 }}>
+    <CartesianGrid stroke="#edf0f5"/><XAxis dataKey="x" type="number" name={xColumn.name} domain={['auto','auto']} tickFormatter={value => formatNumber(value, xColumn.unit)} tick={tick} tickLine={false} label={{ value: xColumn.name, position: 'insideBottom', offset: -18, fontSize: 10, fill: '#788196' }}/><YAxis dataKey="y" type="number" name={yColumn.name} domain={['auto','auto']} tickFormatter={value => formatNumber(value, yColumn.unit)} tick={tick} tickLine={false} width={60} label={{ value: yColumn.name, angle: -90, position: 'insideLeft', fontSize: 10, fill: '#788196' }}/><Tooltip cursor={{ strokeDasharray: '3 3' }} formatter={(value, name) => [Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 }), name]} contentStyle={{ fontSize: 12 }}/><Scatter data={scatterPoints} fill={settings.color} fillOpacity={0.55} isAnimationActive={false}/>
+   </ScatterChart></ResponsiveContainer>
+  </div>
+  <p className="px-5 pb-3 text-xs text-muted-foreground">Showing {scatterPoints.length.toLocaleString()} {scatterPoints.length === run.trials.length ? 'trials' : `evenly spaced trials of ${run.trials.length.toLocaleString()}`} from the same run. The trial table and CSV contain all trials.</p>
+ </div>
+}
+
+export function GraphDataTable({ run, outputId, settings }: { run: Run; outputId: string; settings: ChartSettings }) {
+ const columns = [...run.model.variables, ...run.model.outputs]
+ const output = run.model.outputs.find(column => column.id === outputId) || run.model.outputs[0]
+ const xColumn = columns.find(column => column.id === settings.xField) || columns[0]
+ const yColumn = columns.find(column => column.id === settings.yField) || output
+ const cumulative = useMemo(() => cumulativeData(run.trials.map(row => row[output.id])), [run, output.id])
+ if (settings.type === 'cumulative') return <div className="max-h-64 overflow-auto p-4"><table className="w-full text-xs"><thead><tr><th className="p-2">Value</th><th className="p-2">Trials at or below</th><th className="p-2">Cumulative percentage</th></tr></thead><tbody>{cumulative.slice(0,100).map(row => <tr className="border-t border-border" key={row.value}><td className="p-2">{formatNumber(row.value, output.unit)}</td><td className="p-2">{row.count.toLocaleString()}</td><td className="p-2">{row.percent.toFixed(2)}%</td></tr>)}</tbody></table><p className="mt-2 text-xs text-muted-foreground">Showing the first 100 distinct values. Percentages include trials equal to the value.</p></div>
+ return <div className="max-h-64 overflow-auto p-4"><table className="w-full text-xs"><thead><tr><th className="p-2">Trial</th><th className="p-2">{xColumn.name}</th><th className="p-2">{yColumn.name}</th></tr></thead><tbody>{run.trials.slice(0,100).map((row,index) => <tr className="border-t border-border" key={index}><td className="p-2">#{index + 1}</td><td className="p-2">{formatNumber(row[xColumn.id], xColumn.unit)}</td><td className="p-2">{formatNumber(row[yColumn.id], yColumn.unit)}</td></tr>)}</tbody></table><p className="mt-2 text-xs text-muted-foreground">Showing the first 100 trials. Export CSV for all rows.</p></div>
+}

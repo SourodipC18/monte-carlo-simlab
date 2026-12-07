@@ -16,6 +16,9 @@ export function isProject(value: unknown): value is Project {
  if (!object(value) || !isModel(value.model) || !object(value.chart) || typeof value.outputId !== 'string') return false
  const c = value.chart
  if (!text(c.title) || !text(c.xTitle) || !text(c.yTitle) || typeof c.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(c.color) || !Number.isInteger(c.bins) || (c.bins as number) < 5 || (c.bins as number) > 60 || !number(c.threshold) || typeof c.showThreshold !== 'boolean' || typeof c.showMedian !== 'boolean') return false
+ if (c.type !== undefined && (typeof c.type !== 'string' || !['histogram', 'cumulative', 'scatter'].includes(c.type))) return false
+ if (c.xField !== undefined && !text(c.xField)) return false
+ if (c.yField !== undefined && !text(c.yField)) return false
  if (value.run === null) return true
  const run = value.run
  if (!object(run) || !isModel(run.model) || !text(run.engine) || typeof run.completedAt !== 'string' || !Number.isFinite(Date.parse(run.completedAt)) || !Array.isArray(run.trials) || run.trials.length !== run.model.trials) return false
