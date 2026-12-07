@@ -1,8 +1,9 @@
 import { validate, type Model, type Project } from './simulation'
+import { isChartStyle } from './chart-style'
 
 const object = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const text = (v: unknown) => typeof v === 'string' && v.length <= 10000
-const number = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+const number = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const distributions = new Set(['constant', 'uniform', 'normal', 'triangular', 'bernoulli', 'discrete'])
 
 function isModel(value: unknown): value is Model {
@@ -19,12 +20,17 @@ function isChart(c: unknown): boolean {
  if (c.xField !== undefined && !text(c.xField)) return false
  if (c.yField !== undefined && !text(c.yField)) return false
  if (c.annotation !== undefined && (!object(c.annotation) || !number(c.annotation.value) || !text(c.annotation.label))) return false
+ if (c.opacity !== undefined && (!number(c.opacity) || c.opacity < 0.1 || c.opacity > 1)) return false
+ if (c.lineWidth !== undefined && (!number(c.lineWidth) || c.lineWidth < 1 || c.lineWidth > 6)) return false
+ if (c.showGrid !== undefined && typeof c.showGrid !== 'boolean') return false
+ if (c.histogramScale !== undefined && c.histogramScale !== 'count' && c.histogramScale !== 'percent') return false
  return true
 }
 
 export function isProject(value: unknown): value is Project {
  if (!object(value) || !isModel(value.model) || !isChart(value.chart) || typeof value.outputId !== 'string') return false
  if (value.chartViews !== undefined && (!Array.isArray(value.chartViews) || value.chartViews.length > 100 || !value.chartViews.every(v => object(v) && text(v.id) && text(v.name) && text(v.outputId) && isChart(v.chart)))) return false
+ if (value.chartPresets !== undefined && (!Array.isArray(value.chartPresets) || value.chartPresets.length > 100 || !value.chartPresets.every(p => object(p) && text(p.id) && text(p.name) && isChartStyle(p.style)))) return false
  if (value.run === null) return true
  const run = value.run
  if (!object(run) || !isModel(run.model) || !text(run.engine) || typeof run.completedAt !== 'string' || !Number.isFinite(Date.parse(run.completedAt)) || !Array.isArray(run.trials) || run.trials.length !== run.model.trials) return false

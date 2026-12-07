@@ -6,9 +6,11 @@ export type Output = { id: string; name: string; formula: string; unit: string }
 export type Model = { name: string; variables: Variable[]; outputs: Output[]; trials: number; seed: number }
 export type Trial = Record<string, number>
 export type Run = { model: Model; trials: Trial[]; engine: string; completedAt: string }
-export type ChartSettings = { title: string; xTitle: string; yTitle: string; bins: number; color: string; threshold: number; showThreshold: boolean; showMedian: boolean; type?: 'histogram' | 'cumulative' | 'scatter'; xField?: string; yField?: string; annotation?: { value: number; label: string } }
+export type ChartSettings = { title: string; xTitle: string; yTitle: string; bins: number; color: string; threshold: number; showThreshold: boolean; showMedian: boolean; type?: 'histogram' | 'cumulative' | 'scatter'; xField?: string; yField?: string; annotation?: { value: number; label: string }; opacity?: number; lineWidth?: number; showGrid?: boolean; histogramScale?: 'count' | 'percent' }
+export type ChartStyle = { color: string; opacity: number; lineWidth: number; showGrid: boolean }
+export type ChartStylePreset = { id: string; name: string; style: ChartStyle }
 export type ChartView = { id: string; name: string; chart: ChartSettings; outputId: string }
-export type Project = { model: Model; run: Run | null; chart: ChartSettings; outputId: string; chartViews?: ChartView[] }
+export type Project = { model: Model; run: Run | null; chart: ChartSettings; outputId: string; chartViews?: ChartView[]; chartPresets?: ChartStylePreset[] }
 export const ENGINE = 'mulberry32 / 1.0'
 export const defaultChart: ChartSettings = { title: 'Distribution of profit', xTitle: 'Profit ($)', yTitle: 'Number of trials', bins: 30, color: '#5468d4', threshold: 0, showThreshold: true, showMedian: true }
 const variable = (id:string,name:string,distribution:Distribution,a:number,b:number,c=0,unit='',round=false):Variable => ({id,name,description:'',unit,distribution,a,b,c,round,weights:'0:1, 1:1'})
