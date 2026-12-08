@@ -1,5 +1,6 @@
 import { validate, type Model, type Project } from './simulation'
 import { isChartStyle } from './chart-style'
+import { isViewport } from './chart-viewport'
 
 const object = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const text = (v: unknown) => typeof v === 'string' && v.length <= 10000
@@ -24,6 +25,7 @@ function isChart(c: unknown): boolean {
  if (c.lineWidth !== undefined && (!number(c.lineWidth) || c.lineWidth < 1 || c.lineWidth > 6)) return false
  if (c.showGrid !== undefined && typeof c.showGrid !== 'boolean') return false
  if (c.histogramScale !== undefined && c.histogramScale !== 'count' && c.histogramScale !== 'percent') return false
+ if (c.xViewport !== undefined && !isViewport(c.xViewport)) return false
  return true
 }
 

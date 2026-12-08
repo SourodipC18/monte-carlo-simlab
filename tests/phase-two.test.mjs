@@ -3,6 +3,17 @@ import assert from 'node:assert/strict'
 import { cumulativeData } from '../lib/graph-data.ts'
 import { applyChartStyle, chartStyle, isChartStyle } from '../lib/chart-style.ts'
 import { defaultChart } from '../lib/simulation.ts'
+import { dataRange, isViewport, panRange, zoomRange } from '../lib/chart-viewport.ts'
+
+test('viewport navigation preserves ranges and handles constant data', () => {
+ assert.deepEqual(dataRange([2, 10, 5]), { min: 2, max: 10 })
+ assert.deepEqual(dataRange([3, 3]), { min: 2.5, max: 3.5 })
+ assert.deepEqual(zoomRange({ min: 0, max: 100 }, 0.5), { min: 25, max: 75 })
+ assert.deepEqual(panRange({ min: 25, max: 75 }, -0.25), { min: 12.5, max: 62.5 })
+ assert.equal(isViewport({ min: 1, max: 2 }), true)
+ assert.equal(isViewport({ min: 2, max: 1 }), false)
+ assert.equal(isViewport({ min: -1e308, max: 1e308 }), false)
+})
 
 test('empirical cumulative values include ties and use all trials', () => {
  assert.deepEqual(cumulativeData([3, 1, 2, 2]), [

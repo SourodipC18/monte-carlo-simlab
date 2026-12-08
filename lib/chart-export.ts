@@ -28,6 +28,7 @@ export async function exportChart(container: HTMLElement, settings: ChartSetting
  if ((!settings.type || settings.type === 'histogram') && settings.showMedian) pieces.push('Median')
  if (settings.type !== 'scatter' && settings.showThreshold) pieces.push(`Threshold: ${settings.threshold}${unit ? ` ${unit}` : ''}`)
  if (settings.annotation) pieces.push(`${settings.annotation.label}: ${settings.annotation.value}`)
+ if (settings.xViewport) pieces.push(`View: ${settings.xViewport.min} to ${settings.xViewport.max} (all trials)`)
  legend.textContent = pieces.join('  •  ')
  svg.appendChild(legend)
  const source = new XMLSerializer().serializeToString(svg)
