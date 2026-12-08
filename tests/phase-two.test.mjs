@@ -4,6 +4,16 @@ import { cumulativeData } from '../lib/graph-data.ts'
 import { applyChartStyle, chartStyle, isChartStyle } from '../lib/chart-style.ts'
 import { defaultChart } from '../lib/simulation.ts'
 import { dataRange, isViewport, panRange, zoomRange } from '../lib/chart-viewport.ts'
+import { inSelection, selectTrialIndexes } from '../lib/chart-selection.ts'
+
+test('range selection includes both endpoints and preserves trial indexes', () => {
+ const trials = [{ x: 1 }, { x: 2 }, { x: 3 }, { x: 2 }, { x: 4 }]
+ const selection = { min: 2, max: 3 }
+ assert.deepEqual(selectTrialIndexes(trials, 'x', selection), [1, 2, 3])
+ assert.equal(inSelection(trials[0], 'x', selection), false)
+ assert.deepEqual(selectTrialIndexes(trials, 'x', { min: 2, max: 2 }), [1, 3])
+ assert.deepEqual(selectTrialIndexes(trials, 'missing', selection), [])
+})
 
 test('viewport navigation preserves ranges and handles constant data', () => {
  assert.deepEqual(dataRange([2, 10, 5]), { min: 2, max: 10 })

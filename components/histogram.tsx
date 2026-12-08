@@ -1,6 +1,6 @@
 'use client'
 import { useMemo, useRef, useState } from 'react'
-import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
+import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ReferenceLine, ReferenceArea, ResponsiveContainer } from 'recharts'
 import { histogram, summary, type ChartSettings } from '@/lib/simulation'
 import { ChartNoAxesColumnIncreasing, RotateCcw } from 'lucide-react'
 
@@ -10,7 +10,7 @@ export function formatNumber(n: number, unit = '') {
  return unit === '$' ? `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString(undefined, options)}` : `${n.toLocaleString(undefined, options)}${unit ? ` ${unit}` : ''}`
 }
 
-export function Histogram({ values, settings, onChange, unit }: { values: number[]; settings: ChartSettings; onChange: (s: ChartSettings) => void; unit: string }) {
+export function Histogram({ values, settings, onChange, unit, selection }: { values: number[]; settings: ChartSettings; onChange: (s: ChartSettings) => void; unit: string; selection?: { min: number; max: number } | null }) {
  const bins = useMemo(() => histogram(values, settings.bins).map(bin => ({ ...bin, percent: values.length ? bin.count / values.length * 100 : 0 })), [values, settings.bins])
  const stats = useMemo(() => summary(values), [values])
  const plot = useRef<HTMLDivElement>(null)
@@ -25,6 +25,7 @@ export function Histogram({ values, settings, onChange, unit }: { values: number
    <XAxis dataKey="mid" type="number" domain={[min, max]} allowDataOverflow tickFormatter={v => Math.abs(v) >= 10000 ? `${unit === '$' ? (v < 0 ? '−$' : '$') : ''}${(unit === '$' ? Math.abs(v) : v).toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 })}` : formatNumber(v, unit)} tick={{ fontSize: 10, fill: '#98a1b1' }} tickLine={false} axisLine={{ stroke: '#e8ebf2' }} label={{ value: settings.xTitle, position: 'insideBottom', offset: -18, fill: '#8b94a5', fontSize: 10 }}/>
    <YAxis tick={{ fontSize: 10, fill: '#98a1b1' }} tickFormatter={v => percent ? `${v}%` : String(v)} tickLine={false} axisLine={false} width={48} label={{ value: percent ? `${settings.yTitle} (%)` : settings.yTitle, angle: -90, position: 'insideLeft', fill: '#8b94a5', fontSize: 10 }}/>
    <Tooltip formatter={v => percent ? [`${Number(v).toFixed(2)}%`, 'Trials'] : [Number(v).toLocaleString(), 'Trials']} labelFormatter={(_, payload) => payload?.[0]?.payload ? `${formatNumber(payload[0].payload.start, unit)} to ${formatNumber(payload[0].payload.end, unit)}` : ''} contentStyle={{ border: '1px solid #e6e9f1', borderRadius: 8, fontSize: 12 }}/>
+   {selection && <ReferenceArea x1={selection.min} x2={selection.max} fill="#5468d4" fillOpacity={0.14} stroke="#5468d4" strokeOpacity={0.6} />}
    <Bar dataKey={percent ? 'percent' : 'count'} fill={settings.color} fillOpacity={settings.opacity ?? 0.85} radius={[3, 3, 0, 0]} isAnimationActive={false}/>
    {settings.showThreshold && <ReferenceLine x={settings.threshold} stroke="#e69b57" strokeDasharray="5 4" strokeWidth={2}/>}
    {settings.showMedian && <ReferenceLine x={stats.median} stroke="#3446a1" strokeDasharray="3 3" strokeWidth={1.5}/>}

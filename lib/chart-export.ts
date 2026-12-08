@@ -2,7 +2,7 @@ import type { ChartSettings } from './simulation'
 
 const NS = 'http://www.w3.org/2000/svg'
 
-export async function exportChart(container: HTMLElement, settings: ChartSettings, filename: string, format: 'svg' | 'png', unit: string) {
+export async function exportChart(container: HTMLElement, settings: ChartSettings, filename: string, format: 'svg' | 'png', unit: string, filterDescription?: string) {
  const plot = container.querySelector('svg.recharts-surface') as SVGSVGElement | null
  if (!plot) throw new Error('The chart is not ready to export.')
  const width = Number(plot.getAttribute('width')) || plot.getBoundingClientRect().width
@@ -28,9 +28,14 @@ export async function exportChart(container: HTMLElement, settings: ChartSetting
  if ((!settings.type || settings.type === 'histogram') && settings.showMedian) pieces.push('Median')
  if (settings.type !== 'scatter' && settings.showThreshold) pieces.push(`Threshold: ${settings.threshold}${unit ? ` ${unit}` : ''}`)
  if (settings.annotation) pieces.push(`${settings.annotation.label}: ${settings.annotation.value}`)
- if (settings.xViewport) pieces.push(`View: ${settings.xViewport.min} to ${settings.xViewport.max} (all trials)`)
+ if (settings.xViewport) pieces.push(`View: ${settings.xViewport.min} to ${settings.xViewport.max}`)
  legend.textContent = pieces.join('  •  ')
  svg.appendChild(legend)
+ if (filterDescription) {
+  const filter = document.createElementNS(NS, 'text')
+  filter.setAttribute('x', '20'); filter.setAttribute('y', String(height + 90)); filter.setAttribute('fill', '#596276'); filter.setAttribute('font-size', '11'); filter.setAttribute('font-family', 'Arial, sans-serif'); filter.textContent = filterDescription
+  svg.appendChild(filter)
+ }
  const source = new XMLSerializer().serializeToString(svg)
  const url = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }))
  const save = (url: string, extension: string) => { const link = document.createElement('a'); link.href = url; link.download = `${filename}.${extension}`; link.click() }
